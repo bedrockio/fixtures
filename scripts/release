@@ -1,0 +1,24 @@
+#!/bin/bash
+
+set -e
+
+cd "$(dirname "$0")/.."
+
+CURRENT_VERSION=$(pnpm pkg get version)
+
+echo "Current version: $CURRENT_VERSION"
+read -p "    New version: " NEW_VERSION
+
+if [ -z "$NEW_VERSION" ]; then
+  echo "No version given."
+  exit 1
+fi
+
+# Sets the version in package.json, commits it and tags the commit v<version>.
+# Stops without changing anything if the working tree has changes.
+pnpm version "$NEW_VERSION" -m "v%s"
+
+git push --follow-tags
+
+# Builds first (prepublishOnly).
+pnpm publish

@@ -1,0 +1,7 @@
+allowBuilds:
+  '@parcel/watcher': false
+  mongodb-memory-server: true
+  protobufjs: true
+  unrs-resolver: false
+verifyDepsBeforeRun: false
+trustLockfile: true

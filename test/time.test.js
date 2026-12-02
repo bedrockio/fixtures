@@ -1,4 +1,5 @@
 import { round } from 'lodash-es';
+import { describe, expect, it } from 'vitest';
 
 import { convertRelativeTime } from '../src/time';
 

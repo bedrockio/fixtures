@@ -1,4 +1,5 @@
 import { createTestModel } from '@bedrockio/model';
+import { describe, expect, it } from 'vitest';
 
 import { importFixtures } from '../src/import';
 import { setOptions } from '../src/options';

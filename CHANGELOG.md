@@ -1,3 +1,8 @@
+## 1.5.4
+
+- Fix for..
+- Move to pnpm
+
 ## 1.5.3
 
 - Bumped mongoose version in peer deps.

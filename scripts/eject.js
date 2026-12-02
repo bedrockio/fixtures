@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 
 // Script to eject peer dependencies to a specific node_modules
-// directory. This allows yarn link to use the same instance
+// directory. This allows pnpm link to use the same instance
 // of peer dependencies for modules that require them, for
 // example mongoose which holds references to its models.
 //
 // To restore peer dependencies run:
-// yarn install --force
+// pnpm install --force
 
 import fs from 'fs';
 import path from 'path';

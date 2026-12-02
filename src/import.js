@@ -110,28 +110,23 @@ async function runImport(id, attributes, meta) {
 
 const createDocument = memoize(async (id, attributes, meta) => {
   logger.debug(`Importing: ${id}`);
-  inFlightIds.add(id);
 
-  try {
-    // Create the document
-    await transformAttributes(attributes, meta);
-    await applyModelTransforms(attributes, meta);
+  // Create the document
+  await transformAttributes(attributes, meta);
+  await applyModelTransforms(attributes, meta);
 
-    const doc = new meta.model(attributes);
-    createdDocumentIds.add(doc.id);
-    await doc.save();
+  const doc = new meta.model(attributes);
+  createdDocumentIds.add(doc.id);
+  await doc.save();
 
-    // Post import phase
-    setDocumentForPlaceholder(doc, meta.id);
-    await resolvePlaceholders();
-    queuePlaceholderResolve(doc);
+  // Post import phase
+  setDocumentForPlaceholder(doc, meta.id);
+  await resolvePlaceholders();
+  queuePlaceholderResolve(doc);
 
-    logger.debug(`Finished import: ${id}`);
-    pushStat('fixtures', id);
-    return doc;
-  } finally {
-    inFlightIds.delete(id);
-  }
+  logger.debug(`Finished import: ${id}`);
+  pushStat('fixtures', id);
+  return doc;
 });
 
 function isUserImport(id) {
@@ -139,30 +134,24 @@ function isUserImport(id) {
 }
 
 const findOrCreateUser = memoize(async (id, attributes, meta) => {
-  inFlightIds.add(id);
+  const { User } = mongoose.models;
 
-  try {
-    const { User } = mongoose.models;
+  let user;
 
-    let user;
+  if (User && attributes.email) {
+    await transformAttributes(attributes, meta);
+    await applyModelTransforms(attributes, meta);
 
-    if (User && attributes.email) {
-      await transformAttributes(attributes, meta);
-      await applyModelTransforms(attributes, meta);
-
-      user = await User.findOne({
-        email: attributes.email,
-      });
-    }
-
-    if (!user) {
-      user = await await createDocument(id, attributes, meta);
-    }
-
-    return user;
-  } finally {
-    inFlightIds.delete(id);
+    user = await User.findOne({
+      email: attributes.email,
+    });
   }
+
+  if (!user) {
+    user = await await createDocument(id, attributes, meta);
+  }
+
+  return user;
 });
 
 // Property transform helpers.
@@ -457,18 +446,6 @@ async function importFixturesWithGuard(id, meta) {
   try {
     checkGeneratedConflict(id, meta);
     checkCircularReferences(id, meta);
-    // checkCircularReferences walks the meta chain, but cycles can also form
-    // across concurrent sibling paths whose chains don't include each other
-    // (e.g. parallel branches of a Promise.all in transformAttributes that
-    // converge on the same fixture from two directions). When that happens,
-    // both paths await each other's in-flight load and deadlock. Detect this
-    // by checking whether the target is currently in-flight from any path,
-    // and fall back to the existing placeholder mechanism if so.
-    if (inFlightIds.has(id)) {
-      // The cycle itself goes through the in-flight load on another path;
-      // this trace just shows where our caller got stuck.
-      throw new CircularReferenceError([...getMetaChainIds(meta), id]);
-    }
     return await importFixtures(id, meta);
   } catch (err) {
     if (err instanceof CircularReferenceError) {
@@ -669,7 +646,6 @@ export let documentsByPlaceholder = new Map();
 export let referencedPlaceholders = new Map();
 export let unresolvedDocuments = new Set();
 export let createdDocumentIds = new Set();
-const inFlightIds = new Set();
 
 function queuePlaceholderResolve(doc) {
   if (getDocumentPlaceholders(doc).length > 0) {
@@ -768,7 +744,6 @@ function cleanupPlaceholders() {
   referencedPlaceholders = new Map();
   createdDocumentIds = new Set();
   unresolvedDocuments = new Set();
-  inFlightIds.clear();
   getPlaceholderForId.cache.clear();
 }
 

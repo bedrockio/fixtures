@@ -30,7 +30,7 @@ import fixtures.
 ## Install
 
 ```
-yarn add @bedrockio/fixtures
+pnpm add @bedrockio/fixtures
 ```
 
 ## Usage

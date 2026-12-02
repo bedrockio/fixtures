@@ -1,5 +1,6 @@
-import { createTestModel } from '@bedrockio/model';
+import { createSchema, createTestModel } from '@bedrockio/model';
 import mongoose from 'mongoose';
+import { describe, expect, it } from 'vitest';
 
 import { cloneFixtures } from '../src/clone';
 import { importFixtures, resetFixtures } from '../src/import';
@@ -142,6 +143,59 @@ createTestModel('CycleClient', {
     type: 'ObjectId',
     ref: 'CycleLocation',
   },
+});
+
+// Models for the shared-reference test below. A SharedAbsence refers to
+// both a SharedMember and a SharedOrg, and the member refers to the same
+// org. There is no cycle: the member only has to wait for the org that
+// the absence is already creating. The member's save hook reads its org,
+// so it fails if the member is given a placeholder instead of the org.
+createTestModel('SharedOrg', {
+  name: 'String',
+  prefix: 'String',
+});
+
+const sharedMemberSchema = createSchema({
+  attributes: {
+    name: 'String',
+    code: 'String',
+    organization: {
+      type: 'ObjectId',
+      ref: 'SharedOrg',
+    },
+  },
+});
+
+sharedMemberSchema.pre('save', async function () {
+  const org = await mongoose.models['SharedOrg'].findById(this.organization);
+  this.code = `${org.prefix}-1`;
+});
+
+createTestModel('SharedMember', sharedMemberSchema);
+
+createTestModel('SharedAbsence', {
+  name: 'String',
+  member: {
+    type: 'ObjectId',
+    ref: 'SharedMember',
+  },
+  organization: {
+    type: 'ObjectId',
+    ref: 'SharedOrg',
+  },
+});
+
+describe('shared references', () => {
+  it('should wait for a fixture another path is creating when there is no cycle', async () => {
+    const absence = await importFixtures('shared-absences/christmas');
+    const member = await importFixtures('shared-members/irina');
+    const org = await importFixtures('shared-orgs/default');
+
+    expect(member.code).toBe('DEF-1');
+    expect(member.organization.toString()).toBe(org.id);
+    expect(absence.member.toString()).toBe(member.id);
+    expect(absence.organization.toString()).toBe(org.id);
+  });
 });
 
 // Runs before any other test that calls resetFixtures() — once the cycle

@@ -3,6 +3,6 @@
 .eslintignore
 tsconfig.json
 babel.config.*
-jest.config.*
+vitest.config.*
 scripts
 test
